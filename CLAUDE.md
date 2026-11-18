@@ -53,13 +53,6 @@ The measurement code is split into layers:
   detection), `captureStraightOnly` (Ar-Al, Br-Bl, Cr-Cl only, high-res, used
   once wire testing has locked in). Also exposes single-pair measurers
   (`measureArBr()`, `measureBrCl()`, etc.) returning millivolts.
-- **`MeasurementAnalysis`** (`MeasurementAnalysis.h/.cpp`) — pure logic, no
-  hardware access. Static methods like `isWirePluggedIn`, `isWirePluggedInFoil`,
-  `isWirePluggedInEpee`, `isBroken`, `isSwappedWith`. Also keeps legacy
-  `int[3][3]`-array overloads for back-compat with older code paths.
-- **`WireMeasurement.h`** — core data types: `Measurement` (one terminal-pair
-  reading in mV) and `MeasurementSet` (up to 15 measurements + per-wire lead
-  resistance + JSON/binary serialization for cross-device communication).
 - **`adc_calibrator.h/.cpp`** (`EmpiricalResistorCalibrator`) — converts raw mV
   readings to Ohms (`get_resistance_empirical`) and Ohm thresholds to mV
   (`get_mv_threshold`) with model M2: `V = V_gpio (R + Ri) / (R + Ri + Rs_eff)`,
@@ -75,27 +68,9 @@ The measurement code is split into layers:
 
 ## Calibration over Wi-Fi
 
-See `docs/CALIBRATION_API.md`. The tester serves a step-by-step wizard at
-`/calibrate` (source `web/calibrate.html`; `extra_script.py` gzips it into the
-generated `src/calibrate_html.h` on every build — edit the HTML, never the
-header). Resistor sets and run history live in the operator's browser.
-
-- **`CalibrationPaths.h`** — all 15 connections with drive configuration,
-  ADC channels and physical end points (`from`/`to`, e.g. "B bottom", "A top"),
-  `CalPathIndex`, and `defaultPathCorrection()`: per connection
-  `R = scale * R(A-A model) + offset` (hw_rev3 table from two testers;
-  identity elsewhere). `Cl-Cr` (socket A top to bottom) is the calibrated
-  path. The calibration also measures B-B and C-C and stores the tester's own
-  corrections for them (`CalibrationStore::saveCorrection`).
-- **`CalibrationStore`** — NVS `cal_store`: model per path + previous (undo),
-  ring of 6 run records. Model type `divider-ri` (M2) is current;
-  `empirical-bidir` (Rs + c/R) is converted on load (`Ri = -c/Rs`);
-  `empirical-v1` (forward-only readings) is ignored as outdated.
-- **`CalibrationService`** — `/api/cal/*` handlers (async_tcp task) only
-  request; the tester task's `Calibrating` state owns the hardware, samples
-  continuously, applies saved models, mirrors progress on the LED matrix and
-  ends after 5 min without API calls. Wi-Fi is locked on during a session.
-- **`tools/cal_wizard.py`** — same flow from a terminal (Python stdlib).
+Details in the `calibration` skill (`.claude/skills/calibration/SKILL.md`) and
+`docs/CALIBRATION_API.md`. The wizard source is `web/calibrate.html`; never
+edit the generated `src/calibrate_html.h`.
 
 `TesterConfig.h/.cpp` exist but are currently empty — not part of the active
 build.
@@ -180,12 +155,6 @@ Ohm-based pass/fail colour thresholds.
 
 ## Surrounding system (`main.cpp`)
 
-- `SettingsManager` — persisted, user-editable settings (thresholds, WiFi,
-  device name), exposed over both a web UI (`WebTerminal`) and USB serial
-  (`USBSerialTerminal`).
-- `DisplayManager` (`Display`) — abstracts the 5×5 WS2812B LED matrix
-  (`WS2812BLedMatrix`) and, on the Pro variant, an OLED (Adafruit SSD1306)
-  showing exact resistance values.
 - **LED panel layout — read `docs/LED_PANEL_LAYOUT.md` before touching any LED
   table.** All drawing is in *user view* (`u = row*5 + col`, 0 = top-left, as
   the fencer sees it); glyphs are 5-row bitmaps. The physical chain order is one
@@ -193,7 +162,7 @@ Ohm-based pass/fail colour thresholds.
   hw_rev3 default `BR-V`), which covers every panel rotation/mirroring. Never
   write `m_pixels->setPixelColor()` directly; go through `setUserPixel()`
   (glyphs) or `setWirePixel()` (wire content). Wire content is additionally
-  mirrored by the per-board constant `LED_WIRE0_ON_LEFT` (true on hw_rev2 and hw_rev3),
+  mirrored by the per-board constant `LED_WIRE0_ON_LEFT` (true on all three boards),
   which follows the physical jack order. If glyphs are wrong, fix `LedLayout`;
   if only the wire order is wrong, fix `LED_WIRE0_ON_LEFT`.
   Terminal command `ledtest [layout]` verifies a panel. This replaced
