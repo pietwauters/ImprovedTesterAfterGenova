@@ -33,7 +33,7 @@ it's a separate compile-time constant, `LED_WIRE0_ON_LEFT`, set per
 
 | Build env | `LED_WIRE0_ON_LEFT` | Wire *k* drawn in column |
 |---|---|---|
-| `hw_rev1` | `false` | `4 - 2k` (wire 0 right). Not verified on hardware |
+| `hw_rev1` | `true` | `2k` (wire 0 left). Field report 2026-11-18: with `false`, BR gave upright letters but mirrored wires, BL the reverse |
 | `hw_rev2` | `true` | `2k` (wire 0 left). Verified on the bench, 2026-11-07 (with `TL-V`, F/E upright; `false` swapped the outer wires) |
 | `hw_rev3` | `true` | `2k` (wire 0 left). Verified on the bench, 2026-09-29 |
 
@@ -103,7 +103,7 @@ per `HARDWARE_REV`:
 
 | Build env | Default | Source |
 |---|---|---|
-| `hw_rev1` | `TL-V` | **inferred, not verified on hardware**: the legacy E/F tables with `MirrorMode=true` (the old firmware default) light the same LEDs as the verified hw_rev2 ones. The hw_rev2 commit message says the rev1 panel was "wired transposed", though, so run `ledtest` on a rev1 unit before trusting this |
+| `hw_rev1` | `BR-V` | field report 2026-11-18: letters upright with BR on a rev1 unit (the earlier `TL-V` was inferred from legacy tables and wrong) |
 | `hw_rev2` | `TL-V` | derived from the hw_rev2 R/E/F glyph maps that were checked on the real panel |
 | `hw_rev3` | `BR-V` | native matrix on the board bottom. Verified: F/E/R upright with `BR-V`, mirrored with `BL-V` |
 
