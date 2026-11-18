@@ -37,8 +37,8 @@
 
 #if HARDWARE_REV == 1
 constexpr int PIN = 26;
-constexpr const char* LED_LAYOUT_DEFAULT = "TL-V";  // inferred from legacy tables, not verified - run ledtest
-constexpr bool LED_WIRE0_ON_LEFT = false;
+constexpr const char* LED_LAYOUT_DEFAULT = "BR-V";  // glyphs upright with BR on a rev1 unit (field report, 2026-11-18)
+constexpr bool LED_WIRE0_ON_LEFT = true;  // with false the wires were mirrored under BR (same as rev2/rev3)
 #elif HARDWARE_REV == 2
 constexpr int PIN = 16;
 constexpr const char* LED_LAYOUT_DEFAULT = "TL-V";  // derived from the verified rev2 R/E/F glyph maps
