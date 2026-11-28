@@ -349,6 +349,32 @@ void handleSetCommand(ITerminal* term, const std::vector<String>& args) {
     term->printf("✓ Setting change complete.\n");
 }
 
+// One-time fixes for values stored in NVS by older firmware. Runs right after
+// settings.load(); the stored "SettingsVersion" makes each step run only once.
+// Keep this key and these steps identical on every branch (3.4.x and main).
+static constexpr int kSettingsVersion = 1;
+
+static void migrateSettings() {
+    Preferences prefs;
+    prefs.begin("Settings", false);
+    int stored = prefs.getInt("SettingsVersion", 0);
+    if (stored < 1) {
+        // v3.0.0/v3.1.0 had LameThreshold = 1.0 as default and as "Reset to FIE" value
+        // and saved it to NVS; from v3.2.0 on it is used, and the FIE value is 5 Ohm.
+        if (LameThreshold == 1.0f) {
+            LameThreshold = 5.0f;
+            printf("Settings migration: LameThreshold 1.0 -> 5.0 Ohm\n");
+        }
+    }
+    if (stored < kSettingsVersion) {
+        prefs.putInt("SettingsVersion", kSettingsVersion);
+        prefs.end();
+        settings.save();  // persist migrated values
+        return;
+    }
+    prefs.end();
+}
+
 void LoadSettings() {
     // Register ALL settings before calling load(), so every setting is
     // populated from NVS on startup (not just the ones registered first).
@@ -407,6 +433,7 @@ void LoadSettings() {
     // Now load — all settings are registered so every value is restored from NVS
     settings.begin("Settings");  // for Preferences namespace
     settings.load();
+    migrateSettings();
     if (!settings.keyExists("ShowWelcome")) {
         ShowWelcome = true;
         settings.save();
